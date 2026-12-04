@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+macOS launchd agent: runs pipeline.py four times a day (8am/11am/2pm/5pm) even
+when you're not at the keyboard. Copy this file to ~/Library/LaunchAgents/,
+replace /ABSOLUTE/PATH/TO/SearchApply with your real project path (run `pwd`
+in the project root to get it), then see README.md for the install/test
+commands.
+
+Weekday filtering happens in pipeline.py itself (it no-ops on Sat/Sun), not
+here - that's why StartCalendarInterval below has no Weekday key, which would
+otherwise need one dict entry per (weekday, hour) combination to express
+"these 4 times, Mon-Fri only." Add/remove/retime the entries below to change
+how often it runs.
+-->
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>com.searchapply.pipeline</string>
+
+    <key>ProgramArguments</key>
+    <array>
+        <string>/ABSOLUTE/PATH/TO/SearchApply/.venv/bin/python</string>
+        <string>/ABSOLUTE/PATH/TO/SearchApply/pipeline.py</string>
+    </array>
+
+    <key>WorkingDirectory</key>
+    <string>/ABSOLUTE/PATH/TO/SearchApply</string>
+
+    <key>StartCalendarInterval</key>
+    <array>
+        <dict>
+            <key>Hour</key>
+            <integer>8</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+        <dict>
+            <key>Hour</key>
+            <integer>11</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+        <dict>
+            <key>Hour</key>
+            <integer>14</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+        <dict>
+            <key>Hour</key>
+            <integer>17</integer>
+            <key>Minute</key>
+            <integer>0</integer>
+        </dict>
+    </array>
+
+    <key>StandardOutPath</key>
+    <string>/ABSOLUTE/PATH/TO/SearchApply/launchd-stdout.log</string>
+
+    <key>StandardErrorPath</key>
+    <string>/ABSOLUTE/PATH/TO/SearchApply/launchd-stderr.log</string>
+
+    <key>RunAtLoad</key>
+    <false/>
+</dict>
+</plist>

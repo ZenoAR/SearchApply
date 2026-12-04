@@ -34,7 +34,7 @@ skills:
   - name: ci-cd
     aliases: [ci/cd, continuous integration, continuous deployment]
   - name: git
-    aliases: []
+    aliases: [github]
   - name: rest-api
     aliases: [rest api, restful api]
   - name: graphql
@@ -57,3 +57,11 @@ skills:
     aliases: [mongo]
   - name: redis
     aliases: []
+  - name: excel
+    aliases: [microsoft excel]
+  - name: tableau
+    aliases: []
+  - name: r
+    aliases: []  # single-letter alias - whole-word matching keeps false positives rare, but worth a spot-check on real postings
+  - name: microsoft-office
+    aliases: [microsoft 365, ms office, office 365]

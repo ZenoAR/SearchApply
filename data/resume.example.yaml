@@ -56,4 +56,11 @@ education:
     degree: "B.S. Computer Science"
     graduation_date: "2021-05"
 
-projects: []
+projects:
+  - name: "Personal Budgeting CLI"
+    start_date: "2022-09"
+    end_date: "2022-11"
+    bullets:
+      - id: budget-cli-1
+        text: "Built a command-line tool to categorize and chart personal spending from bank CSV exports"
+        tags: [python, sql]

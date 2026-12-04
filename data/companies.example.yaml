@@ -1,0 +1,23 @@
+# Target company list, tiered by priority. `ats`/`board_slug` are what
+# source.py needs to actually pull postings - use `python source.py discover
+# <slug>` to figure those out for a company (see PLAN.md's "First
+# implementation task"). Leave ats: unknown / board_slug: "" until confirmed;
+# source.py just skips companies it doesn't have a confirmed slug for.
+#
+# These two example entries are real, working public boards (verified live)
+# so you can test `source.py fetch` against real data immediately.
+
+- name: GitLab
+  tier: A
+  ats: greenhouse
+  board_slug: gitlab
+
+- name: Ro
+  tier: A
+  ats: lever
+  board_slug: ro
+
+- name: "Some Target Company"
+  tier: B
+  ats: unknown
+  board_slug: ""

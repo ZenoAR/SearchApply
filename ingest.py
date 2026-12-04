@@ -32,25 +32,33 @@ def make_posting_id(company: str, title: str, raw_text: str) -> str:
     return f"{slugify(company)}-{slugify(title)}-{digest}"
 
 
-def ingest(company: str, title: str, raw_text: str, url: str | None = None) -> Path:
+def ingest(company: str, title: str, raw_text: str, url: str | None = None,
+           source: str = "manual") -> Path:
     raw_text = raw_text.strip()
     if not raw_text:
         raise ValueError("raw_text is empty - nothing to ingest")
 
     posting_id = make_posting_id(company, title, raw_text)
+    POSTINGS_DIR.mkdir(exist_ok=True)
+    out_path = POSTINGS_DIR / f"{posting_id}.yaml"
+
+    if out_path.exists():
+        # Same company+title+raw_text hashes to the same id - this exact
+        # posting was already ingested. Don't overwrite it: it may already
+        # have analysis/drafts/review state we'd otherwise wipe out.
+        return out_path
+
     posting = {
         "id": posting_id,
         "company": company,
         "title": title,
         "url": url,
-        "source": "manual",
+        "source": source,
         "date_added": date.today().isoformat(),
         "raw_text": raw_text,
         "analysis": None,  # filled in by the `analyze` step
     }
 
-    POSTINGS_DIR.mkdir(exist_ok=True)
-    out_path = POSTINGS_DIR / f"{posting_id}.yaml"
     with out_path.open("w") as f:
         yaml.safe_dump(posting, f, sort_keys=False, allow_unicode=True, width=100)
 

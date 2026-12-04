@@ -117,6 +117,30 @@ def render_resume(resume: dict, required: set[str], preferred: set[str]) -> str:
             lines.append(f"- {bullet['text']}")
         lines.append("")
 
+    projects = resume.get("projects", [])
+    if projects:
+        lines.append("## Projects")
+        for project in projects:
+            end = project["end_date"] or "Present"
+            lines.append(f"### {project['name']} ({project['start_date']} – {end})")
+            for bullet in tailor_bullets(project.get("bullets", []), required, preferred):
+                lines.append(f"- {bullet['text']}")
+            lines.append("")
+
+    education = resume.get("education", [])
+    if education:
+        lines.append("## Education")
+        for school in education:
+            lines.append(f"### {school['degree']}, {school['school']} ({school['graduation_date']})")
+            if school.get("gpa"):
+                lines.append(f"- GPA: {school['gpa']}")
+            for honor in school.get("honors", []):
+                lines.append(f"- {honor}")
+            courses = school.get("relevant_courses", [])
+            if courses:
+                lines.append(f"- Relevant coursework: {', '.join(courses)}")
+            lines.append("")
+
     return "\n".join(lines)
 
 
@@ -139,17 +163,24 @@ def matched_tags(tags: list[str], required: set[str], preferred: set[str]) -> li
     return req + pref
 
 
+def bullet_groups(resume: dict) -> list[dict]:
+    """Every bullet-holding group in the resume - jobs and projects alike. Projects
+    matter as much as experience for someone early-career, where the strongest
+    technical evidence often lives in coursework/capstone work, not a job title."""
+    return resume.get("experience", []) + resume.get("projects", [])
+
+
 def index_bullets_by_id(resume: dict) -> dict[str, dict]:
-    """Flatten every bullet across every job into one {id: bullet} lookup."""
+    """Flatten every bullet across every job/project into one {id: bullet} lookup."""
     index = {}
-    for job in resume.get("experience", []):
-        for bullet in job.get("bullets", []):
+    for group in bullet_groups(resume):
+        for bullet in group.get("bullets", []):
             index[bullet["id"]] = bullet
     return index
 
 
 def top_bullets(resume: dict, required: set[str], preferred: set[str], n: int) -> list[dict]:
-    all_bullets = [b for job in resume.get("experience", []) for b in job.get("bullets", [])]
+    all_bullets = [b for group in bullet_groups(resume) for b in group.get("bullets", [])]
     ranked = tailor_bullets(all_bullets, required, preferred)
     return [b for b in ranked if bullet_score(b.get("tags", []), required, preferred) > 0][:n]
 

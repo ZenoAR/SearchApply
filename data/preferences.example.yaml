@@ -1,0 +1,27 @@
+# Filters applied by source.py when pulling postings from a company's board -
+# keeps a 200-job Greenhouse board from dumping 200 irrelevant postings into
+# postings/. Matching is a simple case-insensitive substring check, not
+# regex/NLP - keep entries short and generic ("engineer" beats "Senior
+# Backend Software Engineer II").
+
+role_keywords:
+  - "software engineer"
+  - "backend engineer"
+  - "backend developer"
+
+location_keywords:
+  - remote
+
+# Optional: used to rank (not filter) matched postings. pipeline.py sorts
+# drafted postings by how many of these categories a posting touches (title +
+# company + full posting text), highest first, before falling back to
+# fit_score as a tiebreak - a posting touching 2+ categories outranks a
+# single-category match automatically.
+interest_keywords:
+  backend:
+    - "backend"
+    - "distributed systems"
+  developer-tools:
+    - "developer tools"
+    - "developer experience"
+    - "devex"

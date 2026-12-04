@@ -26,8 +26,14 @@ data/stories.yaml
 data/skills.yaml
 data/voice_samples.md
 data/tracker.csv
+data/companies.yaml
+data/preferences.yaml
 postings/
 drafts/
+pipeline.log
+com.searchapply.pipeline.plist
+launchd-stdout.log
+launchd-stderr.log
 
 # --- Optional: keep example/template versions tracked ---
 !data/resume.example.yaml
@@ -35,3 +41,5 @@ drafts/
 !data/skills.example.yaml
 !data/voice_samples.example.md
 !data/tracker.example.csv
+!data/companies.example.yaml
+!data/preferences.example.yaml

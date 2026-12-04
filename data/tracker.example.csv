@@ -1,0 +1,2 @@
+posting_id,company,role,source,tier,date_saved,date_applied,status,fit_score,feedback_notes
+foo-corp-backend-engineer-81a055,Foo Corp,Backend Engineer,manual,A,2026-09-18,2026-09-20,applied,0.4,Referred by a former coworker
