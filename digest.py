@@ -69,7 +69,7 @@ def min_years_required(text: str) -> int | None:
 def match_score(posting: dict, prefs: dict) -> tuple[int, dict]:
     analysis = posting.get("analysis") or {}
     text = f"{posting['company']} {posting['title']} {posting.get('raw_text', '')}"
-    fit = analysis.get("fit_score", 0.0)
+    fit = analyze.fit_for_ranking(analysis.get("fit_score"))  # unknown -> 0.5 (20 of 40 pts)
     interest_count, categories = source.score_interest(text, prefs.get("interest_keywords", {}))
 
     location = (posting.get("location") or "").lower()

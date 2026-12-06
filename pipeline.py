@@ -62,11 +62,12 @@ def run_sourcing() -> None:
 
 
 def posting_rank_key(posting: dict, interest_keywords: dict) -> tuple[int, float, list[str]]:
-    """(interest_score, fit_score, matched_categories) - sort by this,
-    descending, to put on-interest + good-fit postings first."""
+    """(interest_score, fit_for_ranking, matched_categories) - sort by this,
+    descending, to put on-interest + good-fit postings first. An unknown fit
+    (None) ranks as 0.5 so it can still be sorted against real scores."""
     text = f"{posting['company']} {posting['title']} {posting['raw_text']}"
     interest_score, categories = source.score_interest(text, interest_keywords)
-    fit_score = posting["analysis"]["fit_score"]
+    fit_score = analyze.fit_for_ranking(posting["analysis"]["fit_score"])
     return interest_score, fit_score, categories
 
 
@@ -78,18 +79,21 @@ def run_analyze_and_draft(min_fit: float, interest_keywords: dict) -> int:
         posting = load_yaml(posting_path)
         posting_id = posting["id"]
 
-        if posting.get("analysis") is None:
-            try:
-                analyze.analyze_posting(posting_path)
-                posting = load_yaml(posting_path)
-            except Exception as e:
-                log(f"  [error] analyzing {posting_id}: {e}")
-                continue
-
         if posting_id in tracked_ids:
             continue  # already reviewed in a prior run - leave it alone
-        if posting["analysis"]["fit_score"] < min_fit:
+
+        # Re-analyze every unreviewed posting each run (cheap regex work), so
+        # edits to skills.yaml or skill_vocabulary.yaml re-score old postings
+        # too, not just ones ingested after the edit.
+        try:
+            analyze.analyze_posting(posting_path)
+            posting = load_yaml(posting_path)
+        except Exception as e:
+            log(f"  [error] analyzing {posting_id}: {e}")
             continue
+        fit = posting["analysis"]["fit_score"]
+        if fit is not None and fit < min_fit:
+            continue  # unknown fit is never skipped - we can't tell it's low
         if (draft.DRAFTS_DIR / f"{posting_id}_resume.md").exists():
             continue  # already drafted in a prior run
 
@@ -109,7 +113,7 @@ def run_analyze_and_draft(min_fit: float, interest_keywords: dict) -> int:
             draft.draft_briefing(posting["id"])
             drafted += 1
             tag = f"[{', '.join(categories)}]" if categories else "[no interest match]"
-            log(f"  drafted: {posting['id']} fit={fit_score} {tag}")
+            log(f"  drafted: {posting['id']} fit={analyze.fit_display(posting['analysis']['fit_score'])} {tag}")
         except Exception as e:
             log(f"  [error] drafting {posting['id']}: {e}")
 
@@ -139,7 +143,8 @@ def print_review_queue(interest_keywords: dict) -> None:
     for posting in queue:
         interest_score, fit_score, categories = posting_rank_key(posting, interest_keywords)
         tag = ", ".join(categories) if categories else "no interest match"
-        log(f"  {posting['id']:65s} fit={fit_score:<5} {tag}")
+        fit_text = analyze.fit_display(posting["analysis"]["fit_score"])
+        log(f"  {posting['id']:65s} fit={fit_text:<5} {tag}")
 
 
 def main() -> None:

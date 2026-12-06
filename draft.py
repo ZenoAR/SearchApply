@@ -207,7 +207,7 @@ def render_briefing(posting: dict, resume: dict, stories_data: dict, voice_text:
         "Context for writing a cover letter - by hand, or pasted into an AI chat.",
         "",
         f"- Posting URL: {posting.get('url') or 'n/a'}",
-        f"- Fit score: {analysis['fit_score']}",
+        f"- Fit score: {'unknown (no known skills detected)' if analysis['fit_score'] is None else analysis['fit_score']}",
         f"- Required skills detected: {', '.join(analysis['required_skills']) or 'none'}",
         f"- Preferred skills detected: {', '.join(analysis['preferred_skills']) or 'none'}",
         "",

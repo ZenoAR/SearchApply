@@ -58,7 +58,7 @@ skills:
   - name: redis
     aliases: []
   - name: excel
-    aliases: [microsoft excel]
+    aliases: [microsoft excel, pivot table, pivot tables, vlookup, xlookup, vba, excel macros]
   - name: tableau
     aliases: []
   - name: r
@@ -91,3 +91,26 @@ skills:
     aliases: []
   - name: jira
     aliases: []
+
+  # Business / finance analyst skills - added once sourcing widened past
+  # software roles. The match is whole-word, so plurals and -ing forms are
+  # listed as their own aliases ("budget" alone wouldn't match "budgeting").
+  - name: reporting-dashboards
+    # Not bare "reporting": that also matches "reporting to the Director".
+    aliases: [dashboard, dashboards, kpi, kpis, ad hoc reporting, ad-hoc reporting, reporting tools, reporting and analysis, business reporting, financial reporting]
+  - name: process-improvement
+    aliases: [process improvement, process improvements, continuous improvement, lean six sigma, six sigma]
+  - name: accounting
+    aliases: [gaap, general ledger, accounts payable, accounts receivable, month-end close, month end close]
+  - name: budgeting
+    aliases: [budget, budgets, budget analysis, budget variance]
+  - name: forecasting
+    aliases: [forecast, forecasts, financial forecasting]
+  - name: requirements-gathering
+    aliases: [requirements gathering, gathering requirements, gather requirements, business requirements, user stories]
+  - name: reconciliation
+    aliases: [reconcile, reconciles, reconciling, reconciliations]
+  - name: financial-modeling
+    aliases: [financial modeling, financial modelling, financial model, financial models]
+  - name: erp
+    aliases: [netsuite, sap, oracle financials, workday financials, quickbooks]

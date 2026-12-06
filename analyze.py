@@ -73,9 +73,12 @@ def extract_mentions(raw_text: str, matchers: list[tuple[str, re.Pattern]]) -> d
     return mentions
 
 
-def compute_fit_score(mentions: dict[str, str], my_skills: dict[str, str]) -> float:
+def compute_fit_score(mentions: dict[str, str], my_skills: dict[str, str]) -> float | None:
+    """Share of detected skills (required ones weighted x2) that you rate
+    comfortable or confident. None = no known skills detected at all, which
+    means "can't tell", not "bad fit" - see fit_for_ranking / fit_display."""
     if not mentions:
-        return 0.0
+        return None
 
     earned = 0
     total = 0
@@ -87,6 +90,19 @@ def compute_fit_score(mentions: dict[str, str], my_skills: dict[str, str]) -> fl
             earned += weight
 
     return round(earned / total, 2)
+
+
+UNKNOWN_FIT_RANK = 0.5  # neutral: an unknown fit is neither punished nor promoted
+
+
+def fit_for_ranking(fit_score: float | None) -> float:
+    """Number to sort/score with. Unknown (None) sits mid-scale."""
+    return UNKNOWN_FIT_RANK if fit_score is None else fit_score
+
+
+def fit_display(fit_score: float | None) -> str:
+    """Human-readable fit: '?' when unknown, else the number."""
+    return "?" if fit_score is None else str(fit_score)
 
 
 def compute_gaps(mentions: dict[str, str], my_skills: dict[str, str]) -> list[dict]:
@@ -139,7 +155,7 @@ def main() -> None:
     posting_path = resolve_posting_path(args.posting)
     analysis = analyze_posting(posting_path)
 
-    print(f"fit_score: {analysis['fit_score']}")
+    print(f"fit_score: {fit_display(analysis['fit_score'])}")
     print(f"required_skills: {analysis['required_skills']}")
     print(f"preferred_skills: {analysis['preferred_skills']}")
     print("gaps (priority order):")
