@@ -19,27 +19,40 @@ if [[ "${1:-}" == "--uninstall" ]]; then
   exit 0
 fi
 
-# 1. Python environment
-if ! command -v python3 >/dev/null; then
+# 1. Python environment (newest python3.x available; 3.9+ works)
+PY=""
+for candidate in python3.13 python3.12 python3.11 python3.10 python3; do
+  if command -v "$candidate" >/dev/null; then PY="$candidate"; break; fi
+done
+if [[ -z "$PY" ]]; then
   echo "python3 not found - install it (xcode-select --install, or brew install python) and re-run." >&2
   exit 1
 fi
-[[ -d .venv ]] || python3 -m venv .venv
+[[ -d .venv ]] || "$PY" -m venv .venv
+echo "Using $(./.venv/bin/python --version)"
 ./.venv/bin/pip install -q --upgrade pip
 ./.venv/bin/pip install -q -r requirements.txt
 
-# 2. Personal data files (gitignored, so they don't come with git pull)
+# 2. Personal data files (gitignored, so they don't come with git pull).
+#    With a source folder: copy every file from it, backing up any existing copy first.
+#    Without one: only create missing files from the *.example templates.
 SRC="${1:-}"
+BACKUP="data/backup-$(date +%Y%m%d-%H%M%S)"
 for f in skills.yaml resume.yaml stories.yaml voice_samples.md companies.yaml preferences.yaml cover_letter.yaml; do
-  if [[ ! -f "data/$f" ]]; then
-    if [[ -n "$SRC" && -f "$SRC/$f" ]]; then
-      cp "$SRC/$f" "data/$f"; echo "  copied data/$f"
-    else
-      example="data/${f%.*}.example.${f##*.}"
-      [[ -f "$example" ]] && cp "$example" "data/$f" && echo "  data/$f created from template - fill it in"
+  if [[ -n "$SRC" && -f "$SRC/$f" ]]; then
+    if [[ -f "data/$f" ]] && ! cmp -s "$SRC/$f" "data/$f"; then
+      mkdir -p "$BACKUP"; cp "data/$f" "$BACKUP/$f"
     fi
+    cp "$SRC/$f" "data/$f"; echo "  copied data/$f"
+  elif [[ ! -f "data/$f" ]]; then
+    example="data/${f%.*}.example.${f##*.}"
+    [[ -f "$example" ]] && cp "$example" "data/$f" && echo "  data/$f created from template - fill it in"
   fi
 done
+[[ -d "$BACKUP" ]] && echo "  (previous versions saved in $BACKUP)"
+if [[ -n "$SRC" && ! -d "$SRC" ]]; then
+  echo "WARNING: $SRC not found - personal data NOT copied. Check the OneDrive folder name in Finder." >&2
+fi
 
 # 3. Daily 6am job (launchd runs it when the Mac wakes if it was asleep at 6am)
 mkdir -p "$HOME/Library/LaunchAgents"

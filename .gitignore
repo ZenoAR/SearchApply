@@ -46,3 +46,6 @@ launchd-stderr.log
 !data/companies.example.yaml
 !data/preferences.example.yaml
 !data/cover_letter.example.yaml
+
+# setup_mac.sh backups of replaced personal data
+data/backup-*/
