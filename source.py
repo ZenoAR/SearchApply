@@ -346,11 +346,39 @@ def remote_state(location_part: str) -> str | None:
     return None
 
 
+# The text qualifying "remote": "Remote - Canada" / "Remote (EMEA)" -> after it,
+# "Mexico - Remote" -> before it. Parenthesised or dash/colon/comma-separated only.
+REMOTE_QUALIFIER_RE = re.compile(
+    r"(?i:remote)\s*(?:\((.*)\)|[-–:,]\s*(.+))"  # greedy: lists can nest "(Malvinas)"
+    r"|^\s*(.+?)\s*[-–]\s*(?i:remote)\b"
+)
+US_WIDE_RE = re.compile(
+    r"\b(us|usa|u\.s\.a?\.?|united states|americas?|north america|worldwide|anywhere|global|nationwide)\b",
+    re.I,
+)
+
+
+def remote_qualifier(location_part: str) -> str | None:
+    """What a remote location is restricted to, e.g. 'Canada' for 'Remote - Canada';
+    None for plain 'Remote' (or a non-remote location)."""
+    m = REMOTE_QUALIFIER_RE.search(location_part or "")
+    if not m:
+        return None
+    return next((g.strip() for g in m.groups() if g and g.strip()), None)
+
+
 def remote_elsewhere(location_part: str, prefs: dict) -> bool:
-    """True if this site is remote-but-only-for-another-state ('CA-REMOTE')."""
-    state = remote_state(location_part)
+    """True if this site is remote but only for somewhere you're not: another
+    state ('CA-REMOTE', 'Remote - TX') or another country ('Remote - Canada')."""
     allowed = [s.upper() for s in prefs.get("remote_states", ["KS", "MO"])]
-    return state is not None and state not in allowed
+    state = remote_state(location_part)
+    if state is not None:
+        return state not in allowed
+    qualifier = remote_qualifier(location_part)
+    if qualifier is None:
+        return False  # plain "Remote"
+    return not (US_WIDE_RE.search(qualifier)
+                or matches_keywords(qualifier, [k for k in prefs.get("location_keywords", []) if k.lower() != "remote"]))
 
 
 def location_part_passes(part: str, prefs: dict, extra_local: list[str]) -> bool:
