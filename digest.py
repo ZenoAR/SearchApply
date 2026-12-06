@@ -19,9 +19,10 @@ from __future__ import annotations
 
 import argparse
 import html
+import os
 import re
-import shutil
 import subprocess
+import time
 from datetime import date, timedelta
 from pathlib import Path
 
@@ -241,16 +242,44 @@ def render_digest(queue: list[dict], prefs: dict) -> str:
     return "\n".join(parts)
 
 
+def safe_write(dest: Path, data: bytes, attempts: int = 4) -> None:
+    """Write via a new temp file + rename instead of overwriting in place.
+    On macOS, a file in OneDrive/iCloud that's currently cloud-only (e.g. the
+    other computer wrote it) can't be opened for writing - that's the
+    "[Errno 11] Resource deadlock avoided" error - but replacing it with a
+    freshly written file works. Retries briefly in case sync has it locked."""
+    tmp = dest.with_name(f".{dest.name}.{os.getpid()}.tmp")
+    for attempt in range(attempts):
+        try:
+            tmp.write_bytes(data)
+            os.replace(tmp, dest)
+            return
+        except OSError:
+            tmp.unlink(missing_ok=True)
+            if attempt == attempts - 1:
+                raise
+            time.sleep(2 * (attempt + 1))
+
+
 def html_to_pdf(html_path: Path, pdf_path: Path) -> bool:
     browser = next((p for p in EDGE_PATHS if p.exists()), None)
     if not browser:
         return False
-    result = subprocess.run(
+    # A private profile dir stops the call from being handed to an already-open
+    # browser window (which returns before the PDF exists).
+    profile = DEFAULT_DIGEST_DIR / ".browser-profile"
+    subprocess.run(
         [str(browser), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+         "--no-first-run", f"--user-data-dir={profile}",
          f"--print-to-pdf={pdf_path}", html_path.resolve().as_uri()],
         capture_output=True, timeout=120,
     )
-    return result.returncode == 0 and pdf_path.exists()
+    for _ in range(20):  # the file can land a moment after the process exits
+        if pdf_path.exists() and pdf_path.stat().st_size > 0:
+            return True
+        time.sleep(0.5)
+    print("  [warn] PDF not created - is Chrome or Edge installed? HTML digest still written.")
+    return False
 
 
 def resolve_digest_dir(setting: str | None) -> Path:
@@ -279,24 +308,37 @@ def build_digest(make_pdf: bool = True) -> Path:
     queue = load_queue(prefs)
     write_cover_letter_drafts(queue, int(prefs.get("cover_letters_top_n", 5)))
 
+    # Render into the local project folder first (the browser's PDF printer also
+    # writes in place), then publish each file into the synced folder via safe_write.
+    local_dir = DEFAULT_DIGEST_DIR
+    local_dir.mkdir(exist_ok=True)
+    local_html = local_dir / "Job Digest.html"
+    local_html.write_text(render_digest(queue, prefs), encoding="utf-8")
     html_path = out_dir / "Job Digest.html"
-    html_path.write_text(render_digest(queue, prefs), encoding="utf-8")
+    if out_dir.resolve() != local_dir.resolve():
+        safe_write(html_path, local_html.read_bytes())
 
     if make_pdf:
-        today_pdf = out_dir / f"Job Digest {date.today().isoformat()}.pdf"
-        if html_to_pdf(html_path, today_pdf):
-            shutil.copyfile(today_pdf, out_dir / "Job Digest (latest).pdf")
+        local_pdf = local_dir / "Job Digest.pdf"
+        local_pdf.unlink(missing_ok=True)
+        if html_to_pdf(local_html, local_pdf):
+            pdf_bytes = local_pdf.read_bytes()
+            safe_write(out_dir / f"Job Digest {date.today().isoformat()}.pdf", pdf_bytes)
+            safe_write(out_dir / "Job Digest (latest).pdf", pdf_bytes)
         for old in sorted(out_dir.glob("Job Digest 20*.pdf"))[:-KEEP_DATED_DIGESTS]:
-            old.unlink()
+            old.unlink(missing_ok=True)
 
-    # Copy today's cover-letter drafts next to the digest so they open on the phone too.
+    # Copy the cover-letter drafts next to the digest so they open on the phone too.
     letters_dir = out_dir / "Cover letter drafts"
     letters_dir.mkdir(exist_ok=True)
     for p in queue:
         src = draft.DRAFTS_DIR / f"{p['id']}_cover_letter_draft.md"
         if src.exists():
             name = re.sub(r'[<>:"/\\|?*]+', "-", f"{p['company']} - {p['title']}")[:90] + ".txt"
-            shutil.copyfile(src, letters_dir / name)
+            try:
+                safe_write(letters_dir / name, src.read_bytes())
+            except OSError as e:
+                print(f"  [warn] couldn't copy cover letter {name}: {e}")
     return html_path
 
 
