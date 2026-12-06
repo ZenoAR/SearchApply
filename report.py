@@ -76,7 +76,10 @@ def print_report(rows: list[dict], total_postings: int) -> None:
         return
 
     print(f"Across {total_postings} analyzed posting(s):\n")
-    header = f"{'SKILL':<20}{'REQUIRED IN':<16}{'PREFERRED IN':<14}{'YOUR LEVEL':<12}STUDY FIRST"
+    # Size the skill column to the longest name (+2 spaces) so long names like
+    # "requirements-gathering" don't run into the next column.
+    w = max(len("SKILL"), *(len(row["skill"]) for row in rows)) + 2
+    header = f"{'SKILL':<{w}}{'REQUIRED IN':<16}{'PREFERRED IN':<14}{'YOUR LEVEL':<12}STUDY FIRST"
     print(header)
     print("-" * len(header))
 
@@ -85,7 +88,7 @@ def print_report(rows: list[dict], total_postings: int) -> None:
         weak_and_needed = row["your_level"] not in STRONG_LEVELS and row["required_count"] > 0
         flag = "*" if weak_and_needed else ""
         print(
-            f"{row['skill']:<20}{required_str:<16}"
+            f"{row['skill']:<{w}}{required_str:<16}"
             f"{row['preferred_count']:<14}{row['your_level']:<12}{flag}"
         )
 
