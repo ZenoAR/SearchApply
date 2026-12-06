@@ -6,6 +6,12 @@
 #
 # These two example entries are real, working public boards (verified live)
 # so you can test `source.py fetch` against real data immediately.
+#
+# Optional per company: `local_sites:` - extra place names that count as local
+# for that company only, for sites whose location text doesn't name the city
+# (e.g. a stadium or training ground):
+#   local_sites:
+#     - Some Training Center
 
 - name: GitLab
   tier: A

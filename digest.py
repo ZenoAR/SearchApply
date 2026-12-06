@@ -74,6 +74,7 @@ def match_score(posting: dict, prefs: dict) -> tuple[int, dict]:
 
     location = (posting.get("location") or "").lower()
     local_terms = [k for k in prefs.get("location_keywords", []) if k.lower() != "remote"]
+    local_terms += prefs.get("_company_local_sites", {}).get(posting["company"], [])
     is_local = source.matches_keywords(location, local_terms) if local_terms else False
     is_remote = "remote" in location
 
@@ -109,12 +110,20 @@ def load_queue(prefs: dict) -> list[dict]:
     tracked = {row["posting_id"] for row in track.read_rows()}
     max_age = int(prefs.get("digest_max_age_days", 14))
     cutoff = (date.today() - timedelta(days=max_age)).isoformat()
+    # Read companies.yaml once here rather than once per posting in match_score.
+    # The leading underscore marks it as computed at runtime, not a user setting.
+    prefs = {**prefs, "_company_local_sites": source.company_local_sites()}
     queue = []
     for path in sorted(analyze.POSTINGS_DIR.glob("*.yaml")):
         posting = load_yaml(path)
         if not posting.get("analysis") or posting["id"] in tracked:
             continue
         if str(posting.get("date_added", "")) < cutoff:
+            continue
+        # Re-apply the state rule to postings saved before it existed (or before
+        # remote_states changed), e.g. a "CA-REMOTE" job ingested earlier.
+        parts = [p for p in (posting.get("location") or "").split(";") if p.strip()]
+        if parts and all(source.remote_elsewhere(p, prefs) for p in parts):
             continue
         score, why = match_score(posting, prefs)
         posting["_score"], posting["_why"] = score, why

@@ -17,6 +17,12 @@ exclude_title_keywords:
 location_keywords:
   - remote
 
+# Remote jobs restricted to ONE state ("CA-REMOTE", "Remote - TX") are only kept
+# if that state is listed here. Plain "Remote" / "Remote (United States)" is unaffected.
+remote_states:
+  - KS
+  - MO
+
 # Salary floor (yearly USD). Jobs whose LISTED pay tops out below this are dropped;
 # jobs with no listed pay are kept but rank lower.
 min_salary: 0

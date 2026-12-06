@@ -321,10 +321,63 @@ def salary_of(job: dict) -> tuple[int | None, int | None]:
     return low, high
 
 
-def job_passes(job: dict, prefs: dict) -> bool:
+US_STATES = {
+    "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "DC", "FL", "GA", "HI", "ID", "IL", "IN",
+    "IA", "KS", "KY", "LA", "ME", "MD", "MA", "MI", "MN", "MS", "MO", "MT", "NE", "NV", "NH",
+    "NJ", "NM", "NY", "NC", "ND", "OH", "OK", "OR", "PA", "RI", "SC", "SD", "TN", "TX", "UT",
+    "VT", "VA", "WA", "WV", "WI", "WY",
+}
+# "CA-REMOTE", "CA - Remote", "Remote - TX", "Remote, TX", "Remote (NY)". The state
+# code must be uppercase (so "Remote, in" can't read as Indiana); only the word
+# "remote" is case-insensitive, via the scoped (?i:...) flag.
+STATE_REMOTE_RE = re.compile(
+    r"\b([A-Z]{2})\s*-\s*(?i:remote)\b"
+    r"|\b(?i:remote)\s*[-,(:]\s*([A-Z]{2})\b"
+)
+
+
+def remote_state(location_part: str) -> str | None:
+    """The US state a remote job is restricted to, e.g. 'CA' for 'CA-REMOTE';
+    None if the text names no state restriction."""
+    for m in STATE_REMOTE_RE.finditer(location_part or ""):
+        code = m.group(1) or m.group(2)
+        if code in US_STATES:
+            return code
+    return None
+
+
+def remote_elsewhere(location_part: str, prefs: dict) -> bool:
+    """True if this site is remote-but-only-for-another-state ('CA-REMOTE')."""
+    state = remote_state(location_part)
+    allowed = [s.upper() for s in prefs.get("remote_states", ["KS", "MO"])]
+    return state is not None and state not in allowed
+
+
+def location_part_passes(part: str, prefs: dict, extra_local: list[str]) -> bool:
+    if remote_elsewhere(part, prefs):
+        return False
+    return matches_keywords(part, list(prefs.get("location_keywords", [])) + list(extra_local))
+
+
+def location_passes(location: str, prefs: dict, extra_local: list[str] | None = None) -> bool:
+    """Workday lists multiple sites joined by '; ' - keep the job if ANY site fits.
+    extra_local: a company's own local site names (companies.yaml `local_sites`)."""
+    parts = [p.strip() for p in (location or "").split(";") if p.strip()] or [""]
+    return any(location_part_passes(p, prefs, extra_local or []) for p in parts)
+
+
+def company_local_sites() -> dict[str, list[str]]:
+    """{company name: its local_sites} from companies.yaml, for code that sees a
+    saved posting (company name only) rather than the companies.yaml entry."""
+    if not COMPANIES_PATH.exists():
+        return {}
+    return {c["name"]: c.get("local_sites") or [] for c in (load_yaml(COMPANIES_PATH) or [])}
+
+
+def job_passes(job: dict, prefs: dict, extra_local: list[str] | None = None) -> bool:
     if not title_passes(job["title"], prefs):
         return False
-    if not matches_keywords(job.get("location", ""), prefs.get("location_keywords", [])):
+    if not location_passes(job.get("location", ""), prefs, extra_local):
         return False
     _, high = salary_of(job)
     floor = prefs.get("min_salary")
@@ -387,7 +440,8 @@ def source_company(company: dict, prefs: dict | None = None) -> int:
         return 0
 
     jobs = fetch_jobs(ats, slug, prefs)
-    matched = [job for job in jobs if job_passes(job, prefs)]
+    local_sites = company.get("local_sites") or []
+    matched = [job for job in jobs if job_passes(job, prefs, local_sites)]
     new = sum(ingest_matched(company["name"], job, ats) for job in matched)
 
     print(f"  {company['name']}: {len(jobs)} checked, {len(matched)} matched, {new} new")
