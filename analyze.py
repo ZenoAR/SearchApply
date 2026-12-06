@@ -32,7 +32,7 @@ ZONE_WEIGHT = {"required": 2, "preferred": 1}
 
 
 def load_yaml(path: Path) -> dict:
-    with path.open() as f:
+    with path.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
@@ -118,7 +118,7 @@ def analyze_posting(posting_path: Path) -> dict:
     }
 
     posting["analysis"] = analysis
-    with posting_path.open("w") as f:
+    with posting_path.open("w", encoding="utf-8") as f:
         yaml.safe_dump(posting, f, sort_keys=False, allow_unicode=True, width=100)
 
     return analysis

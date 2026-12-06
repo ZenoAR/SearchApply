@@ -32,8 +32,37 @@ def make_posting_id(company: str, title: str, raw_text: str) -> str:
     return f"{slugify(company)}-{slugify(title)}-{digest}"
 
 
-def ingest(company: str, title: str, raw_text: str, url: str | None = None,
-           source: str = "manual") -> Path:
+def make_dedupe_key(company: str, title: str) -> str:
+    """Same company + same title = same job, whichever board it came from or
+    however its text was reworded. Company suffixes like "Inc" are dropped so
+    "Hudl" and "Hudl, Inc." collapse together."""
+    company_slug = re.sub(r"-(inc|llc|ltd|corp|corporation|co|company)$", "", slugify(company))
+    return f"{company_slug}|{slugify(title)}"
+
+
+_dedupe_index: dict[str, Path] | None = None
+
+
+def dedupe_index() -> dict[str, Path]:
+    """{dedupe_key: posting path} for everything already ingested. Built once
+    per process, then kept current as new postings are ingested."""
+    global _dedupe_index
+    if _dedupe_index is None:
+        _dedupe_index = {}
+        for path in sorted(POSTINGS_DIR.glob("*.yaml")) if POSTINGS_DIR.exists() else []:
+            with path.open(encoding="utf-8") as f:
+                posting = yaml.safe_load(f) or {}
+            key = posting.get("dedupe_key") or make_dedupe_key(posting.get("company", ""), posting.get("title", ""))
+            _dedupe_index.setdefault(key, path)
+    return _dedupe_index
+
+
+def ingest_job(company: str, title: str, raw_text: str, url: str | None = None,
+               source: str = "manual", location: str = "",
+               salary_min: int | None = None, salary_max: int | None = None) -> tuple[Path, bool]:
+    """Ingest one posting. Returns (path, is_new) - is_new is False when the
+    same posting (exact text, or same company+title from another board) is
+    already stored."""
     raw_text = raw_text.strip()
     if not raw_text:
         raise ValueError("raw_text is empty - nothing to ingest")
@@ -46,7 +75,12 @@ def ingest(company: str, title: str, raw_text: str, url: str | None = None,
         # Same company+title+raw_text hashes to the same id - this exact
         # posting was already ingested. Don't overwrite it: it may already
         # have analysis/drafts/review state we'd otherwise wipe out.
-        return out_path
+        return out_path, False
+
+    key = make_dedupe_key(company, title)
+    index = dedupe_index()
+    if key in index:
+        return index[key], False  # cross-source / reworded duplicate
 
     posting = {
         "id": posting_id,
@@ -54,15 +88,25 @@ def ingest(company: str, title: str, raw_text: str, url: str | None = None,
         "title": title,
         "url": url,
         "source": source,
+        "location": location,
+        "salary_min": salary_min,
+        "salary_max": salary_max,
+        "dedupe_key": key,
         "date_added": date.today().isoformat(),
         "raw_text": raw_text,
         "analysis": None,  # filled in by the `analyze` step
     }
 
-    with out_path.open("w") as f:
+    with out_path.open("w", encoding="utf-8") as f:
         yaml.safe_dump(posting, f, sort_keys=False, allow_unicode=True, width=100)
 
-    return out_path
+    index[key] = out_path
+    return out_path, True
+
+
+def ingest(company: str, title: str, raw_text: str, url: str | None = None,
+           source: str = "manual") -> Path:
+    return ingest_job(company, title, raw_text, url, source)[0]
 
 
 def main() -> None:
@@ -79,7 +123,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.file:
-        raw_text = args.file.read_text()
+        raw_text = args.file.read_text(encoding="utf-8")
     else:
         print("Paste the job posting text, then press Ctrl-D when done:", file=sys.stderr)
         raw_text = sys.stdin.read()

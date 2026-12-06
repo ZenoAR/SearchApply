@@ -1,17 +1,14 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!--
-macOS launchd agent: runs pipeline.py four times a day (8am/11am/2pm/5pm) even
-when you're not at the keyboard. Copy this file to ~/Library/LaunchAgents/,
-replace /ABSOLUTE/PATH/TO/SearchApply with your real project path (run `pwd`
-in the project root to get it), then see README.md for the install/test
-commands.
+macOS launchd agent: runs pipeline.py every day at 6:00am (weekends too, via
+--allow-weekends), so the digest is ready before the first gig. If the Mac is
+asleep at 6:00, launchd runs it as soon as the Mac wakes.
 
-Weekday filtering happens in pipeline.py itself (it no-ops on Sat/Sun), not
-here - that's why StartCalendarInterval below has no Weekday key, which would
-otherwise need one dict entry per (weekday, hour) combination to express
-"these 4 times, Mon-Fri only." Add/remove/retime the entries below to change
-how often it runs.
+Easiest install: `./setup_mac.sh` fills in the paths and loads this for you.
+Manual install: replace /ABSOLUTE/PATH/TO/SearchApply with your project path
+(`pwd` in the project root), copy to ~/Library/LaunchAgents/, then see
+README.md. Add more <dict> entries under StartCalendarInterval to run more often.
 -->
 <plist version="1.0">
 <dict>
@@ -22,6 +19,7 @@ how often it runs.
     <array>
         <string>/ABSOLUTE/PATH/TO/SearchApply/.venv/bin/python</string>
         <string>/ABSOLUTE/PATH/TO/SearchApply/pipeline.py</string>
+        <string>--allow-weekends</string>
     </array>
 
     <key>WorkingDirectory</key>
@@ -31,25 +29,7 @@ how often it runs.
     <array>
         <dict>
             <key>Hour</key>
-            <integer>8</integer>
-            <key>Minute</key>
-            <integer>0</integer>
-        </dict>
-        <dict>
-            <key>Hour</key>
-            <integer>11</integer>
-            <key>Minute</key>
-            <integer>0</integer>
-        </dict>
-        <dict>
-            <key>Hour</key>
-            <integer>14</integer>
-            <key>Minute</key>
-            <integer>0</integer>
-        </dict>
-        <dict>
-            <key>Hour</key>
-            <integer>17</integer>
+            <integer>6</integer>
             <key>Minute</key>
             <integer>0</integer>
         </dict>

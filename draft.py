@@ -48,7 +48,7 @@ no explanation of what you did, no markdown formatting.
 
 
 def load_yaml(path: Path) -> dict:
-    with path.open() as f:
+    with path.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
@@ -152,7 +152,7 @@ def draft_resume(posting_id: str) -> Path:
 
     DRAFTS_DIR.mkdir(exist_ok=True)
     out_path = DRAFTS_DIR / f"{posting_id}_resume.md"
-    out_path.write_text(markdown)
+    out_path.write_text(markdown, encoding="utf-8")
     return out_path
 
 
@@ -244,13 +244,75 @@ def draft_briefing(posting_id: str) -> Path:
     posting, required, preferred = load_posting_scope(posting_id)
     resume = load_yaml(RESUME_PATH)
     stories_data = load_yaml(STORIES_PATH)
-    voice_text = VOICE_SAMPLES_PATH.read_text()
+    voice_text = VOICE_SAMPLES_PATH.read_text(encoding="utf-8")
 
     markdown = render_briefing(posting, resume, stories_data, voice_text, required, preferred)
 
     DRAFTS_DIR.mkdir(exist_ok=True)
     out_path = DRAFTS_DIR / f"{posting_id}_briefing.md"
-    out_path.write_text(markdown)
+    out_path.write_text(markdown, encoding="utf-8")
+    return out_path
+
+
+COVER_LETTER_PARTS_PATH = Path(__file__).parent / "data" / "cover_letter.yaml"
+
+
+def _fill(text: str, posting: dict) -> str:
+    return " ".join((text or "").split()).replace("{company}", posting["company"]).replace("{title}", posting["title"])
+
+
+def render_cover_letter_draft(posting: dict, resume: dict, parts: dict,
+                              required: set[str], preferred: set[str],
+                              interest_categories: list[str], is_local: bool) -> str:
+    """A no-API cover letter assembled from your own building blocks in
+    data/cover_letter.yaml plus the resume bullets that best match the posting.
+    A starting point to edit, not a finished letter."""
+    contact = resume["contact"]
+    analysis = posting["analysis"]
+    lines = [
+        f"<!-- DRAFT for {posting['title']} at {posting['company']} - edit before sending. "
+        f"Gaps to be ready for: {', '.join(g['skill'] for g in analysis['gaps'][:4]) or 'none detected'} -->",
+        "",
+        f"Dear {posting['company']} Hiring Team,",
+        "",
+        _fill(parts.get("opening", ""), posting),
+        "",
+    ]
+
+    bullets = top_bullets(resume, required, preferred, n=3)
+    if bullets:
+        lines.append("A few things I've done that line up with this role:")
+        lines.append("")
+        lines.extend(f"- {b['text']}" for b in bullets)
+        lines.append("")
+
+    interest_lines = parts.get("interest_lines", {})
+    interest = next((interest_lines[c] for c in interest_categories if c in interest_lines),
+                    parts.get("default_interest_line", ""))
+    lines.append(_fill(interest, posting))
+    if is_local and parts.get("local_line"):
+        lines[-1] += " " + _fill(parts["local_line"], posting)
+    lines.append("")
+
+    lines.append(_fill(parts.get("closing", ""), posting))
+    lines.append("")
+    lines.append("Sincerely,")
+    lines.append(contact["name"])
+    lines.append(" | ".join(bit for bit in [contact.get("email"), contact.get("phone")] if bit))
+    return "\n".join(lines) + "\n"
+
+
+def draft_cover_letter_template(posting_id: str, interest_categories: list[str] | None = None,
+                                is_local: bool = False) -> Path:
+    posting, required, preferred = load_posting_scope(posting_id)
+    resume = load_yaml(RESUME_PATH)
+    parts = load_yaml(COVER_LETTER_PARTS_PATH) if COVER_LETTER_PARTS_PATH.exists() else {}
+
+    text = render_cover_letter_draft(posting, resume, parts, required, preferred,
+                                     interest_categories or [], is_local)
+    DRAFTS_DIR.mkdir(exist_ok=True)
+    out_path = DRAFTS_DIR / f"{posting_id}_cover_letter_draft.md"
+    out_path.write_text(text, encoding="utf-8")
     return out_path
 
 
@@ -286,14 +348,14 @@ def draft_cover_letter(posting_id: str) -> Path:
     posting, required, preferred = load_posting_scope(posting_id)
     resume = load_yaml(RESUME_PATH)
     stories_data = load_yaml(STORIES_PATH)
-    voice_text = VOICE_SAMPLES_PATH.read_text()
+    voice_text = VOICE_SAMPLES_PATH.read_text(encoding="utf-8")
 
     briefing_markdown = render_briefing(posting, resume, stories_data, voice_text, required, preferred)
     cover_letter = generate_cover_letter_text(briefing_markdown)
 
     DRAFTS_DIR.mkdir(exist_ok=True)
     out_path = DRAFTS_DIR / f"{posting_id}_cover_letter.md"
-    out_path.write_text(cover_letter + "\n")
+    out_path.write_text(cover_letter + "\n", encoding="utf-8")
     return out_path
 
 
@@ -310,6 +372,10 @@ def main() -> None:
     cover_letter_parser = subparsers.add_parser("cover-letter", help="Generate a cover letter via the Claude API")
     cover_letter_parser.add_argument("posting", help="Posting id")
 
+    template_parser = subparsers.add_parser(
+        "cover-letter-draft", help="Generate a no-API cover letter draft from data/cover_letter.yaml")
+    template_parser.add_argument("posting", help="Posting id")
+
     args = parser.parse_args()
 
     try:
@@ -322,6 +388,9 @@ def main() -> None:
         elif args.command == "cover-letter":
             out_path = draft_cover_letter(args.posting)
             print(f"Saved cover letter to {out_path}")
+        elif args.command == "cover-letter-draft":
+            out_path = draft_cover_letter_template(args.posting)
+            print(f"Saved cover letter draft to {out_path}")
     except (ValueError, RuntimeError) as e:
         # Expected, actionable failures (missing analysis, missing API key, API
         # errors) - show just the message. Anything else is a real bug, so let

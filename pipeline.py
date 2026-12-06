@@ -16,12 +16,14 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import traceback
 from datetime import datetime
 from pathlib import Path
 
 import yaml
 
 import analyze
+import digest
 import draft
 import source
 import track
@@ -30,13 +32,13 @@ LOG_PATH = Path(__file__).parent / "pipeline.log"
 
 
 def load_yaml(path: Path) -> dict | list:
-    with path.open() as f:
+    with path.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
 def log(message: str) -> None:
     print(message)
-    with LOG_PATH.open("a") as f:
+    with LOG_PATH.open("a", encoding="utf-8") as f:
         f.write(message + "\n")
 
 
@@ -45,12 +47,18 @@ def run_sourcing() -> None:
         log("No companies.yaml found - skipping sourcing. Use ingest.py manually instead.")
         return
 
+    prefs = source.load_prefs()
     companies = load_yaml(source.COMPANIES_PATH) or []
     for company in companies:
         try:
-            source.source_company(company)
+            source.source_company(company, prefs)
         except Exception as e:
             log(f"  [error] sourcing {company['name']}: {e}")
+
+    try:
+        source.source_remote_boards(prefs)
+    except Exception as e:
+        log(f"  [error] remote boards: {e}")
 
 
 def posting_rank_key(posting: dict, interest_keywords: dict) -> tuple[int, float, list[str]]:
@@ -148,6 +156,10 @@ def main() -> None:
              "lets a scheduler fire this every day without listing weekdays itself, "
              "while still letting you manually test on a weekend with this flag.",
     )
+    parser.add_argument(
+        "--no-digest", action="store_true",
+        help="Skip writing the phone digest (digest.py) at the end of the run.",
+    )
     args = parser.parse_args()
 
     if datetime.now().weekday() >= 5 and not args.allow_weekends:  # 5=Saturday, 6=Sunday
@@ -162,6 +174,19 @@ def main() -> None:
     log(f"Done. {drafted} new posting(s) drafted this run.")
     print_review_queue(interest_keywords)
 
+    if not args.no_digest:
+        try:
+            log(f"Digest written to {digest.build_digest()}")
+        except Exception as e:
+            log(f"  [error] building digest: {e}")
+
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except SystemExit:
+        raise
+    except BaseException:
+        # Unattended runs have no console - make sure a crash lands in the log.
+        log("[fatal]\n" + traceback.format_exc())
+        raise

@@ -28,6 +28,8 @@ data/voice_samples.md
 data/tracker.csv
 data/companies.yaml
 data/preferences.yaml
+data/cover_letter.yaml
+digest/
 postings/
 drafts/
 pipeline.log
@@ -43,3 +45,4 @@ launchd-stderr.log
 !data/tracker.example.csv
 !data/companies.example.yaml
 !data/preferences.example.yaml
+!data/cover_letter.example.yaml

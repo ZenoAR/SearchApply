@@ -65,3 +65,29 @@ skills:
     aliases: []  # single-letter alias - whole-word matching keeps false positives rare, but worth a spot-check on real postings
   - name: microsoft-office
     aliases: [microsoft 365, ms office, office 365]
+  - name: power-bi
+    aliases: [power bi, powerbi]
+  - name: data-analysis
+    aliases: [data analysis, data analytics, analyze data, analyzing data]
+  - name: data-visualization
+    aliases: [data visualization, dashboards, dashboard, data viz]
+  - name: statistics
+    aliases: [statistical, statistical analysis]
+  - name: etl
+    aliases: [data pipelines, data pipeline]
+  - name: data-modeling
+    aliases: [data modeling, data modelling]
+  - name: project-management
+    aliases: [project management, project coordination]
+  - name: machine-learning
+    aliases: [machine learning]
+  - name: snowflake
+    aliases: []
+  - name: looker
+    aliases: []
+  - name: sas
+    aliases: []
+  - name: salesforce
+    aliases: []
+  - name: jira
+    aliases: []

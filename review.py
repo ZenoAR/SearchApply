@@ -24,11 +24,11 @@ POSTINGS_DIR = Path(__file__).parent / "postings"
 DRAFTS_DIR = Path(__file__).parent / "drafts"
 COMPANIES_PATH = Path(__file__).parent / "data" / "companies.yaml"
 
-DRAFT_KINDS = ["resume", "cover_letter", "briefing"]
+DRAFT_KINDS = ["resume", "cover_letter", "cover_letter_draft", "briefing"]
 
 
 def load_yaml(path: Path) -> dict:
-    with path.open() as f:
+    with path.open(encoding="utf-8") as f:
         return yaml.safe_load(f)
 
 
@@ -47,7 +47,7 @@ def lookup_tier(company: str) -> str:
 
 def print_draft(path: Path, label: str) -> None:
     print(f"\n{'=' * 70}\n{label}\n{'=' * 70}")
-    print(path.read_text())
+    print(path.read_text(encoding="utf-8"))
 
 
 def review_posting(posting_id: str) -> None:

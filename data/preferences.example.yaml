@@ -1,22 +1,36 @@
-# Filters applied by source.py when pulling postings from a company's board -
-# keeps a 200-job Greenhouse board from dumping 200 irrelevant postings into
-# postings/. Matching is a simple case-insensitive substring check, not
-# regex/NLP - keep entries short and generic ("engineer" beats "Senior
-# Backend Software Engineer II").
+# SEARCH SETTINGS - copy to preferences.yaml and edit. All matching is case-insensitive.
 
+# A job TITLE must contain at least one of these to be kept (substring match -
+# keep entries short and generic: "engineer" beats "Senior Backend Engineer II").
 role_keywords:
   - "software engineer"
   - "backend engineer"
   - "backend developer"
 
+# A job TITLE containing any of these whole words is dropped.
+exclude_title_keywords:
+  - principal
+  - director
+  - intern
+
+# A job's LOCATION must contain one of these.
 location_keywords:
   - remote
 
-# Optional: used to rank (not filter) matched postings. pipeline.py sorts
-# drafted postings by how many of these categories a posting touches (title +
-# company + full posting text), highest first, before falling back to
-# fit_score as a tiebreak - a posting touching 2+ categories outranks a
-# single-category match automatically.
+# Salary floor (yearly USD). Jobs whose LISTED pay tops out below this are dropped;
+# jobs with no listed pay are kept but rank lower.
+min_salary: 0
+
+# Keyword searches on free remote-job boards (US-eligible jobs only).
+remote_boards:
+  remotive: true
+  himalayas: true
+  jobicy: true
+search_terms:
+  - backend engineer
+
+# Ranking only (not filtering): each category a posting touches ranks it higher
+# in the review queue and digest.
 interest_keywords:
   backend:
     - "backend"
@@ -25,3 +39,10 @@ interest_keywords:
     - "developer tools"
     - "developer experience"
     - "devex"
+
+# Daily digest. "auto" = <OneDrive>/SearchApply (Windows or Mac), else iCloud Drive,
+# else the project's digest/ folder. Or give a full folder path.
+digest_dir: auto
+digest_max_age_days: 14
+digest_top_n: 15
+cover_letters_top_n: 5

@@ -1,0 +1,21 @@
+# Building blocks for the no-API cover-letter drafts (draft.py cover-letter-draft,
+# and the top jobs in each daily digest). Write these in YOUR words.
+# {company} and {title} get filled in automatically.
+
+opening: >
+  I'm applying for the {title} role at {company}. <One or two sentences on who you
+  are and what you want to do next.>
+
+# One paragraph per interest category (keys match interest_keywords in preferences.yaml).
+# The draft uses the paragraph for the first category the posting touches.
+interest_lines:
+  backend: >
+    <Why this kind of work matters to you, with one real example.>
+default_interest_line: >
+  <A general paragraph used when no interest category matches.>
+
+local_line: >
+  <Optional: one sentence about being local / available on site.>
+
+closing: >
+  I'd welcome the chance to talk about how I can help {company}. Thank you for your time.

@@ -30,18 +30,18 @@ VALID_STATUSES = {"saved", "applied", "interviewing", "offer", "rejected", "with
 def ensure_tracker_exists() -> None:
     if not TRACKER_PATH.exists():
         TRACKER_PATH.parent.mkdir(exist_ok=True)
-        with TRACKER_PATH.open("w", newline="") as f:
+        with TRACKER_PATH.open("w", newline="", encoding="utf-8") as f:
             csv.DictWriter(f, fieldnames=FIELDNAMES).writeheader()
 
 
 def read_rows() -> list[dict]:
     ensure_tracker_exists()
-    with TRACKER_PATH.open(newline="") as f:
+    with TRACKER_PATH.open(newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
 
 
 def write_rows(rows: list[dict]) -> None:
-    with TRACKER_PATH.open("w", newline="") as f:
+    with TRACKER_PATH.open("w", newline="", encoding="utf-8") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDNAMES)
         writer.writeheader()
         writer.writerows(rows)
