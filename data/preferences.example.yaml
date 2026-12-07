@@ -52,3 +52,6 @@ digest_dir: auto
 digest_max_age_days: 14
 digest_top_n: 15
 cover_letters_top_n: 5
+
+# Catch-up plans in each briefing estimate "weeks to close the gaps" at this pace.
+study_hours_per_week: 3

@@ -10,12 +10,15 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import math
 import os
 from pathlib import Path
 
 import anthropic
 import yaml
 from dotenv import load_dotenv
+
+import analyze
 
 load_dotenv()  # pulls ANTHROPIC_API_KEY from a local .env file, if one exists
 
@@ -24,6 +27,12 @@ DRAFTS_DIR = Path(__file__).parent / "drafts"
 RESUME_PATH = Path(__file__).parent / "data" / "resume.yaml"
 STORIES_PATH = Path(__file__).parent / "data" / "stories.yaml"
 VOICE_SAMPLES_PATH = Path(__file__).parent / "data" / "voice_samples.md"
+LEARNING_PATHS_PATH = Path(__file__).parent / "data" / "learning_paths.yaml"
+PREFERENCES_PATH = Path(__file__).parent / "data" / "preferences.yaml"
+
+DEFAULT_STUDY_HOURS_PER_WEEK = 3
+FALLBACK_GAP_HOURS = 8  # estimate for a gap skill with no learning_paths.yaml entry
+RAMP_UP_STORY_TAGS = {"adaptability", "learning-agility"}  # story used for the gap pitch
 
 REQUIRED_WEIGHT = 2
 PREFERRED_WEIGHT = 1
@@ -198,8 +207,103 @@ def top_stories(stories_data: dict, bullets_by_id: dict[str, dict],
     return sorted(stories_data.get("stories", []), key=lambda s: -story_score(s))[:n]
 
 
+def load_learning_paths() -> dict[str, dict]:
+    """skill name -> path entry from data/learning_paths.yaml ({} if the file is missing)."""
+    if not LEARNING_PATHS_PATH.exists():
+        return {}
+    return load_yaml(LEARNING_PATHS_PATH).get("paths") or {}
+
+
+def study_hours_per_week() -> float:
+    if PREFERENCES_PATH.exists():
+        prefs = load_yaml(PREFERENCES_PATH) or {}
+        return prefs.get("study_hours_per_week") or DEFAULT_STUDY_HOURS_PER_WEEK
+    return DEFAULT_STUDY_HOURS_PER_WEEK
+
+
+def ramp_up_story(stories_data: dict) -> dict | None:
+    """First story tagged as proof you learn fast, or None."""
+    for story in stories_data.get("stories", []):
+        if RAMP_UP_STORY_TAGS & set(story.get("tags", [])):
+            return story
+    return None
+
+
+def head_start(path: dict, my_skills: dict[str, str]) -> list[str]:
+    """The path's builds_on skills that YOU rate comfortable/confident."""
+    return [f"{s} ({my_skills[s]})" for s in path.get("builds_on", [])
+            if my_skills.get(s) in analyze.STRONG_LEVELS]
+
+
+def short_result(story: dict) -> str:
+    """First clause of a story's result - enough for a one-line pitch."""
+    text = " ".join(story["result"].split())  # collapse YAML line breaks
+    return text.split(";")[0].split(". ")[0].rstrip(".")
+
+
+def render_catch_up(gaps: list[dict], my_skills: dict[str, str], paths: dict[str, dict],
+                    story: dict | None, hours_per_week: float) -> list[str]:
+    """Markdown lines for the briefing's "Catch-up plan" section."""
+    if not gaps:
+        return []
+
+    def hours(gap: dict) -> int:
+        return paths.get(gap["skill"], {}).get("hours", FALLBACK_GAP_HOURS)
+
+    # Required gaps first; within each zone, quickest wins first.
+    ordered = sorted(gaps, key=lambda g: (g["zone"] != "required", hours(g)))
+    required = [g for g in ordered if g["zone"] == "required"]
+    preferred = [g for g in ordered if g["zone"] == "preferred"]
+
+    lines = ["## Catch-up plan"]
+    if required:
+        total = sum(hours(g) for g in required)
+        weeks = math.ceil(total / hours_per_week)
+        lines.append(
+            f"Required gaps: ~{total} hrs to interview-ready basics "
+            f"(≈ {weeks} week{'s' if weeks != 1 else ''} at {hours_per_week:g} hrs/week)."
+        )
+    lines.append("")
+
+    for gap in required:
+        path = paths.get(gap["skill"])
+        lines.append(f"### {gap['skill']} - ~{hours(gap)} hrs (you: {gap['your_level']})")
+        if not path:
+            lines.append(f"- No guide yet - search \"{gap['skill']} free course\" on Microsoft Learn, "
+                         "Kaggle Learn, or YouTube, then build one small project with it.")
+            lines.append("")
+            continue
+        lines.append(f"- What: {path['what']}")
+        starts = head_start(path, my_skills)
+        if starts:
+            lines.append(f"- Your head start: {', '.join(starts)}")
+        for i, step in enumerate(path.get("steps", []), start=1):
+            lines.append(f"- Step {i}: {step}")
+        lines.append(f"- Prove it: {path['project']}")
+        lines.append("")
+
+    if preferred:
+        lines.append("### Nice-to-haves (preferred, lower priority)")
+        for gap in preferred:
+            path = paths.get(gap["skill"])
+            first = path["steps"][0] if path and path.get("steps") else "no guide yet"
+            lines.append(f"- {gap['skill']} (~{hours(gap)} hrs): {first}")
+        lines.append("")
+
+    if story:
+        lines.append("### How to talk about the gaps")
+        lines.append(
+            "Name the gap plainly, say which step above you've started, then back it with "
+            f"proof you ramp up fast - \"{story['title']}\": {short_result(story)}."
+        )
+        lines.append("")
+
+    return lines
+
+
 def render_briefing(posting: dict, resume: dict, stories_data: dict, voice_text: str,
-                     required: set[str], preferred: set[str]) -> str:
+                     required: set[str], preferred: set[str],
+                     catch_up: list[str] | None = None) -> str:
     analysis = posting["analysis"]
     lines = [
         f"# Briefing: {posting['title']} at {posting['company']}",
@@ -216,6 +320,8 @@ def render_briefing(posting: dict, resume: dict, stories_data: dict, voice_text:
     for gap in analysis["gaps"]:
         lines.append(f"- {gap['skill']} ({gap['zone']}, your_level={gap['your_level']})")
     lines.append("")
+
+    lines.extend(catch_up or [])
 
     lines.append("## Most relevant resume bullets")
     for bullet in top_bullets(resume, required, preferred, n=4):
@@ -246,7 +352,12 @@ def draft_briefing(posting_id: str) -> Path:
     stories_data = load_yaml(STORIES_PATH)
     voice_text = VOICE_SAMPLES_PATH.read_text(encoding="utf-8")
 
-    markdown = render_briefing(posting, resume, stories_data, voice_text, required, preferred)
+    catch_up = render_catch_up(
+        posting["analysis"]["gaps"], analyze.load_my_skills(), load_learning_paths(),
+        ramp_up_story(stories_data), study_hours_per_week(),
+    )
+    markdown = render_briefing(posting, resume, stories_data, voice_text, required, preferred,
+                               catch_up=catch_up)
 
     DRAFTS_DIR.mkdir(exist_ok=True)
     out_path = DRAFTS_DIR / f"{posting_id}_briefing.md"

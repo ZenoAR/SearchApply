@@ -1,0 +1,290 @@
+# Catch-up paths for skill gaps - used by draft.py to add a "Catch-up plan"
+# section to each briefing for skills the posting asks for that you're weak on.
+# Not personal data (generic study guides) - safe to commit.
+#
+# Keyed by the skill `name` from skill_vocabulary.yaml.
+#   what:      one line - what it is / why employers ask for it
+#   builds_on: other vocabulary skills that make this easier; the briefing lists
+#              the ones YOU rate comfortable/confident as your head start
+#   hours:     rough hours from zero to "can discuss it and show one small project"
+#   steps:     2-4 concrete steps, free resources first
+#   project:   one small portfolio piece that proves it
+#
+# Skills with no entry still show up, with a generic fallback.
+
+paths:
+  reporting-dashboards:
+    what: Turning data into recurring KPI reports and dashboards people check weekly.
+    builds_on: [excel, data-visualization, data-analysis, tableau, power-bi]
+    hours: 8
+    steps:
+      - Learn the KPI-first layout - headline numbers on top, trend charts next, detail table last.
+      - Make one report refresh itself (Excel tables + PivotTables, or Power Query) instead of rebuilding it by hand.
+      - Read the free Storytelling with Data blog (storytellingwithdata.com) for chart choice and decluttering.
+    project: A one-page KPI dashboard on a dataset you already own (budget, sports stats), with a short "what changed this week" note.
+
+  testing:
+    what: In analyst roles this usually means UAT and QA - writing test cases and checking that reports and systems are correct.
+    builds_on: [requirements-gathering, excel, sql, python]
+    hours: 6
+    steps:
+      - Learn UAT basics - test case = steps, expected result, actual result, pass/fail.
+      - Skim the free ISTQB Foundation syllabus (istqb.org) for the vocabulary.
+      - Practice reconciling a report against its source with SQL or Excel totals (row counts, sums).
+    project: A test-case sheet (10-15 cases) for an app or report you built, with a few found defects logged.
+
+  process-improvement:
+    what: Finding wasted steps in a workflow and fixing or automating them (Lean / Six Sigma language).
+    builds_on: [excel, data-analysis, python, project-management]
+    hours: 8
+    steps:
+      - Learn the core terms - process map, bottleneck, root cause (5 Whys), before/after metric.
+      - Take a free Lean Six Sigma Yellow Belt course (the Council for Six Sigma Certification offers one).
+      - Practice describing an automation you built as before-time, after-time, hours saved.
+    project: A one-page before/after write-up of a process you automated, with a simple process map and the time saved.
+
+  accounting:
+    what: Debits/credits, the three financial statements, and how transactions flow into them.
+    builds_on: [budgeting, excel]
+    hours: 15
+    steps:
+      - Work through AccountingCoach.com (free) - debits and credits, accrual vs cash, the three statements.
+      - Read one public company's income statement, balance sheet and cash flow statement (SEC EDGAR, free).
+      - Learn the month-end close at a high level - accruals, reconciliations, journal entries.
+    project: Record a month of real transactions as journal entries in Excel and build a mini income statement from them.
+
+  forecasting:
+    what: Projecting future numbers (revenue, volume, spend) from history and assumptions.
+    builds_on: [excel, budgeting, statistics, r, python]
+    hours: 10
+    steps:
+      - Try Excel's built-in Forecast Sheet / FORECAST.ETS on a monthly series.
+      - Read the first chapters of the free book "Forecasting - Principles and Practice" (otexts.com/fpp3, uses R).
+      - Learn to state assumptions and compare forecast vs actual each month.
+    project: Forecast next quarter of a monthly series you track, then log forecast vs actual as months come in.
+
+  requirements-gathering:
+    what: Turning what stakeholders say they need into clear, testable requirements (user stories, BRDs).
+    builds_on: [project-management, agile]
+    hours: 5
+    steps:
+      - Read Atlassian's free guide to user stories and acceptance criteria (atlassian.com/agile).
+      - Learn the interview basics - ask about the goal and the decision, not just the report they want.
+      - Look at a free BRD template and fill one in for a small project.
+    project: A short requirements doc (goal, users, 5-8 user stories with acceptance criteria) for a tool you built.
+
+  tableau:
+    what: Drag-and-drop BI tool for interactive dashboards; common in sports and finance analytics.
+    builds_on: [excel, data-visualization, power-bi, sql]
+    hours: 12
+    steps:
+      - Install the free Tableau Public and work through Tableau's free training videos (tableau.com/learn/training).
+      - Learn calculated fields, LOD expressions, filters and dashboard actions.
+      - Recreate one dashboard you like from the Tableau Public gallery.
+    project: A published Tableau Public dashboard (sports stats work well) linked from your resume/LinkedIn.
+
+  reconciliation:
+    what: Matching two records of the same money (bank vs ledger, system vs report) and explaining every difference.
+    builds_on: [excel, budgeting, accounting, sql]
+    hours: 4
+    steps:
+      - Read AccountingCoach's free bank reconciliation section.
+      - Learn the Excel tools - XLOOKUP/MATCH to pair rows, conditional formatting to flag misses, a variance column.
+      - Practice categorizing differences - timing, missing entry, wrong amount, duplicate.
+    project: Reconcile a month of a real statement against your own records and write a short exceptions summary.
+
+  power-bi:
+    what: Microsoft's BI and dashboard tool - very common in KC banks, health systems and corporate roles.
+    builds_on: [excel, tableau, data-visualization, sql]
+    hours: 15
+    steps:
+      - Do Microsoft Learn's free "PL-300 Power BI Data Analyst" learning paths (learn.microsoft.com/training).
+      - Learn Power Query (cleaning), a star-schema model, and basic DAX measures (SUM, CALCULATE).
+      - Install Power BI Desktop (free, Windows) - use your PC for this one.
+    project: A Power BI report on a dataset you own, with 3-4 DAX measures; screenshots + a short write-up on GitHub.
+
+  statistics:
+    what: Descriptive stats, distributions, sampling, hypothesis tests and regression basics.
+    builds_on: [data-analysis, r, python, excel]
+    hours: 15
+    steps:
+      - Khan Academy's free "Statistics and probability" course for the fundamentals.
+      - The free OpenIntro Statistics textbook (openintro.org) for tests and regression.
+      - Practice in R or Python - t-test, correlation, simple linear regression on a real dataset.
+    project: A short analysis answering one question (e.g. does home field change outcomes?) with a test and plain-English result.
+
+  r:
+    what: Statistical programming language used in analytics and research teams.
+    builds_on: [python, statistics, data-analysis]
+    hours: 10
+    steps:
+      - Work through the free book "R for Data Science" (r4ds.hadley.nz) - dplyr and ggplot2 chapters first.
+      - Redo one Python/Excel analysis you've done in R.
+    project: An R Markdown / Quarto report with a few ggplot2 charts, published on GitHub.
+
+  agile:
+    what: Iterative way of running projects - sprints, standups, backlogs, retros.
+    builds_on: [project-management, requirements-gathering, jira]
+    hours: 4
+    steps:
+      - Read the free Scrum Guide (scrumguides.org) - it's short.
+      - Skim Atlassian's free Agile Coach (atlassian.com/agile) for Kanban vs Scrum.
+      - Run your own project as two-week sprints on a free Jira or Trello board.
+    project: A public board for one of your projects showing a backlog, a sprint and a short retro note.
+
+  financial-modeling:
+    what: Building Excel models that project a business's financials and test scenarios.
+    builds_on: [excel, accounting, forecasting, budgeting]
+    hours: 20
+    steps:
+      - Learn accounting basics first (see the accounting path) - models are built on the three statements.
+      - Take a free intro course from the Corporate Finance Institute (corporatefinanceinstitute.com, filter by Free).
+      - Learn model hygiene - inputs/assumptions tab, color-coded inputs, no hard-coded numbers in formulas.
+    project: A simple 3-statement or revenue model for a public company with base/upside/downside scenarios.
+
+  looker:
+    what: Google's BI platform (LookML models + dashboards); Looker Studio is the free lighter cousin.
+    builds_on: [sql, data-visualization, tableau, power-bi, data-modeling]
+    hours: 8
+    steps:
+      - Build a dashboard in the free Looker Studio (lookerstudio.google.com) from a Google Sheet.
+      - Do the free Looker courses on Google Cloud Skills Boost (cloudskillsboost.google) to learn LookML concepts.
+    project: A Looker Studio dashboard shared by link, plus a note on how you'd model it in LookML.
+
+  salesforce:
+    what: The most common CRM; analyst roles report on and clean its data.
+    builds_on: [excel, data-analysis, reporting-dashboards]
+    hours: 10
+    steps:
+      - Do Salesforce Trailhead's free "Admin Beginner" trail (trailhead.salesforce.com) in a free Trailhead Playground.
+      - Focus on objects, reports and dashboards, and data import.
+    project: Earn a few Trailhead badges and build one Salesforce report + dashboard in your playground.
+
+  data-modeling:
+    what: Designing tables and relationships (star schema, facts and dimensions) so reporting is fast and correct.
+    builds_on: [sql, power-bi, excel]
+    hours: 8
+    steps:
+      - Read Microsoft's free "Understand star schema and the importance for Power BI" guide (learn.microsoft.com).
+      - Learn fact vs dimension tables, keys, grain, and one-to-many relationships.
+      - Redesign one flat spreadsheet you own into a fact table + 2-3 dimension tables.
+    project: An ER diagram + SQL CREATE TABLE scripts for a small star schema, with sample queries.
+
+  erp:
+    what: Enterprise resource planning systems (SAP, Oracle, NetSuite, Workday) that run finance, HR and supply chain.
+    builds_on: [accounting, excel, reconciliation]
+    hours: 6
+    steps:
+      - Browse the free intro courses on SAP Learning (learning.sap.com).
+      - Learn the core modules at a high level - general ledger, accounts payable/receivable, procure-to-pay.
+      - Optional hands-on - the free Odoo Community edition is a real open-source ERP you can install.
+    project: A one-page explainer of how a purchase flows through an ERP (PO -> invoice -> payment -> GL), with screenshots if you tried Odoo.
+
+  etl:
+    what: Extract-transform-load - moving data from sources into a clean, reporting-ready store.
+    builds_on: [sql, python, data-modeling]
+    hours: 10
+    steps:
+      - Take dbt's free "dbt Fundamentals" course (learn.getdbt.com).
+      - Practice in Python - pull from an API, clean with pandas, load into SQLite or Postgres.
+      - Learn the vocabulary - incremental loads, idempotency, scheduling, data quality checks.
+    project: A small pipeline that pulls a public API daily into a database (your job-search pipeline already counts - describe it this way).
+
+  machine-learning:
+    what: Training models that predict or classify from data.
+    builds_on: [python, statistics, data-analysis]
+    hours: 20
+    steps:
+      - Kaggle Learn's free "Intro to Machine Learning" and "Intermediate Machine Learning" (kaggle.com/learn).
+      - Google's free Machine Learning Crash Course for the concepts.
+    project: A Kaggle notebook predicting something sports-related, with a plain-English summary of what the model gets right and wrong.
+
+  snowflake:
+    what: Cloud data warehouse; you query it with SQL.
+    builds_on: [sql, data-modeling, etl]
+    hours: 6
+    steps:
+      - Start the free 30-day Snowflake trial and follow the free Snowflake Quickstarts (quickstarts.snowflake.com).
+      - Learn warehouses vs databases, stages, and loading a CSV.
+    project: Load a public dataset into a Snowflake trial and write 5 analysis queries; save them on GitHub.
+
+  ci-cd:
+    what: Automatically testing and deploying code on every change.
+    builds_on: [git, python, testing, docker]
+    hours: 5
+    steps:
+      - Follow the GitHub Actions quickstart in the free GitHub docs.
+      - Add a workflow that runs a linter or tests on every push to one of your repos.
+    project: A green GitHub Actions badge on one of your own public repos.
+
+  jira:
+    what: Atlassian's ticket and sprint tracker, used by most tech teams.
+    builds_on: [agile, project-management]
+    hours: 3
+    steps:
+      - Make a free Jira Cloud site and run one of your projects in it.
+      - Take Atlassian University's free Jira fundamentals course.
+    project: A Jira board for a personal project with epics, stories and a completed sprint.
+
+  data-structures:
+    what: Arrays, hash maps, stacks/queues, trees - the basis of coding interviews.
+    builds_on: [python, java]
+    hours: 20
+    steps:
+      - Review with freeCodeCamp's free data structures material.
+      - Practice easy problems on LeetCode or NeetCode in Python, 2-3 a week.
+    project: A GitHub repo of solved problems with short notes on the approach and time complexity.
+
+  aws:
+    what: Amazon's cloud platform.
+    builds_on: [python, docker, sql]
+    hours: 10
+    steps:
+      - Take the free "AWS Cloud Practitioner Essentials" course on AWS Skill Builder (skillbuilder.aws).
+      - Use the free tier to store a file in S3 and run a tiny Lambda function.
+    project: A small script that runs in AWS (S3 + Lambda), with setup notes on GitHub.
+
+  azure:
+    what: Microsoft's cloud platform - common at KC banks and enterprises.
+    builds_on: [python, sql, power-bi]
+    hours: 10
+    steps:
+      - Do Microsoft Learn's free "AZ-900 Azure Fundamentals" learning path.
+      - Optional - Azure has a free account with starter credit to try a SQL database.
+    project: An Azure SQL database loaded with a small dataset and queried from Python.
+
+  gcp:
+    what: Google's cloud platform (BigQuery is the part analysts use most).
+    builds_on: [sql, python]
+    hours: 6
+    steps:
+      - Query the free BigQuery public datasets in the BigQuery sandbox (no card needed).
+      - Free labs on Google Cloud Skills Boost (cloudskillsboost.google).
+    project: Five BigQuery queries on a public dataset with a Looker Studio chart on top.
+
+  docker:
+    what: Packaging an app and its dependencies into a container that runs the same everywhere.
+    builds_on: [python, git]
+    hours: 5
+    steps:
+      - Follow Docker's free official "Get started" guide (docs.docker.com).
+      - Containerize one of your own Python scripts.
+    project: A Dockerfile in one of your repos with a one-line run command in the README.
+
+  kubernetes:
+    what: Running and scaling many containers across machines.
+    builds_on: [docker, linux]
+    hours: 10
+    steps:
+      - Do the free "Learn Kubernetes Basics" tutorial on kubernetes.io.
+      - Run a local cluster with minikube or kind.
+    project: Deploy one containerized app to a local cluster with a short write-up.
+
+  sas:
+    what: Older statistical software still used in banking, insurance and health.
+    builds_on: [r, sql, statistics]
+    hours: 10
+    steps:
+      - Take SAS's free "SAS Programming 1 - Essentials" e-learning course.
+      - Use the free SAS OnDemand for Academics to practice.
+    project: Redo one R or SQL analysis in SAS and compare the code side by side.
