@@ -14,10 +14,13 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import math
 from collections import Counter
 from pathlib import Path
 
 import yaml
+
+import draft
 
 POSTINGS_DIR = Path(__file__).parent / "postings"
 SKILLS_PATH = Path(__file__).parent / "data" / "skills.yaml"
@@ -93,11 +96,86 @@ def print_report(rows: list[dict], total_postings: int) -> None:
         )
 
 
+# A skill you already rate "learning" is partway there, so it costs less to finish.
+LEVEL_HOURS_FACTOR = {"none": 1.0, "learning": 0.5}
+
+
+def build_study_plan(postings: list[dict], my_skills: dict[str, str],
+                     paths: dict[str, dict]) -> tuple[list[dict], int]:
+    """Rank gap skills by payoff per study hour, across every analyzed posting.
+
+    Payoff = postings that REQUIRE the skill. Walking the list in order, also
+    track cumulative hours, % of all required-gap slots closed, and how many
+    postings end up with no required gaps left ("gap-free").
+    Returns (plan, postings_already_gap_free)."""
+    # Each posting's required gaps, judged against your CURRENT levels (so
+    # bumping a level in skills.yaml shows up without re-analyzing).
+    posting_gaps = [
+        {s for s in p["analysis"]["required_skills"] if my_skills.get(s, "none") not in STRONG_LEVELS}
+        for p in postings
+    ]
+    counts = Counter(s for gaps in posting_gaps for s in gaps)
+    total_slots = sum(counts.values())
+
+    candidates = []
+    for skill, count in counts.items():
+        level = my_skills.get(skill, "none")
+        base = paths.get(skill, {}).get("hours", draft.FALLBACK_GAP_HOURS)
+        hours = max(1, round(base * LEVEL_HOURS_FACTOR.get(level, 1.0)))
+        candidates.append({"skill": skill, "level": level, "hours": hours,
+                           "required_count": count, "per_hour": count / hours})
+    # Sorting by payoff/hour IS the best order here: each skill's payoff doesn't
+    # depend on which others you've learned, so greedy = optimal.
+    candidates.sort(key=lambda c: (-c["per_hour"], -c["required_count"], c["skill"]))
+
+    learned: set[str] = set()
+    cum_hours = 0
+    cum_slots = 0
+    for c in candidates:
+        learned.add(c["skill"])
+        cum_hours += c["hours"]
+        cum_slots += c["required_count"]
+        c["cum_hours"] = cum_hours
+        c["gaps_closed_pct"] = 100 * cum_slots / total_slots if total_slots else 0.0
+        # gaps <= learned: "every gap in this posting is in the learned set"
+        c["gap_free"] = sum(1 for gaps in posting_gaps if gaps <= learned)
+    already_free = sum(1 for gaps in posting_gaps if not gaps)
+    return candidates, already_free
+
+
+def print_study_plan(plan: list[dict], already_free: int, total_postings: int,
+                     hours_per_week: float, top_n: int) -> None:
+    if not plan:
+        print("\nNo required-skill gaps across your postings - nothing to study.")
+        return
+
+    print(f"\nSTUDY PLAN - most payoff per hour first ({hours_per_week:g} hrs/week)")
+    print(f"Already gap-free today: {already_free}/{total_postings} postings.\n")
+    w = max(len("SKILL"), *(len(c["skill"]) for c in plan[:top_n])) + 2
+    header = (f"{'#':<4}{'SKILL':<{w}}{'HRS':<6}{'REQUIRED IN':<13}{'JOBS/HR':<9}"
+              f"{'TOTAL HRS':<11}{'WEEKS':<7}{'GAPS CLOSED':<13}JOBS GAP-FREE")
+    print(header)
+    print("-" * len(header))
+    for i, c in enumerate(plan[:top_n], start=1):
+        weeks = math.ceil(c["cum_hours"] / hours_per_week)
+        print(f"{i:<4}{c['skill']:<{w}}{c['hours']:<6}{c['required_count']:<13}"
+              f"{c['per_hour']:<9.1f}{c['cum_hours']:<11}{weeks:<7}"
+              f"{str(round(c['gaps_closed_pct'])) + '%':<13}{c['gap_free']}/{total_postings}")
+    print("\nHRS is halved for skills you rate 'learning'. Study paths: see the "
+          "Catch-up plan in any briefing, or data/learning_paths.yaml.")
+
+
 def main() -> None:
-    argparse.ArgumentParser(description="Cross-posting skill frequency report.").parse_args()
+    parser = argparse.ArgumentParser(description="Cross-posting skill frequency report.")
+    parser.add_argument("--top", type=int, default=10, help="Rows in the study plan (default 10)")
+    args = parser.parse_args()
+
     postings = load_analyzed_postings()
     rows = build_frequency_table(postings)
     print_report(rows, len(postings))
+    if postings:
+        plan, already_free = build_study_plan(postings, load_my_skills(), draft.load_learning_paths())
+        print_study_plan(plan, already_free, len(postings), draft.study_hours_per_week(), args.top)
 
 
 if __name__ == "__main__":
